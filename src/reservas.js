@@ -4,6 +4,7 @@
 import { salaExiste } from './salas.js';
 
 const CAMPOS_OBRIGATORIOS = ['sala', 'inicio', 'fim', 'responsavel'];
+const DURACAO_MAXIMA_MS = 4 * 60 * 60 * 1000;
 
 /**
  * Tenta criar uma reserva.
@@ -24,7 +25,15 @@ export function criarReserva(reservas, pedido, agora = new Date()) {
   }
   if (fim <= inicio) return { status: 400, erro: 'O fim precisa ser depois do início' };
 
-  if (inicio < agora) return { status: 400, erro: 'A reserva não pode começar no passado' };
+  if (inicio < agora) {
+    return {
+      status: 400,
+      erro: `A reserva não pode começar no passado (agora: ${agora.toISOString()}). Informe um horário de início igual ou posterior à hora atual.`,
+    };
+  }
+  if (pedido.sala !== 'auditorio' && fim - inicio > DURACAO_MAXIMA_MS) {
+    return { status: 400, erro: 'A reserva excede o limite máximo de 4 horas para esta sala' };
+  }
   // TODO CA-2 (SPEC-001): conflito de horário na mesma sala é recusado com 409. (Lab 3, teste antes!)
 
   const reserva = {
@@ -35,4 +44,15 @@ export function criarReserva(reservas, pedido, agora = new Date()) {
     responsavel: pedido.responsavel,
   };
   return { status: 201, reserva };
+}
+
+/**
+ * Lista reservas, opcionalmente filtradas por sala (CA-4).
+ * @param {Array} reservas  reservas existentes
+ * @param {object} filtro   { sala? }
+ */
+export function listarReservas(reservas, { sala } = {}) {
+  if (!sala) return { status: 200, reservas: [...reservas] };
+  if (!salaExiste(sala)) return { status: 404, erro: `Sala não encontrada: ${sala}` };
+  return { status: 200, reservas: reservas.filter((r) => r.sala === sala) };
 }

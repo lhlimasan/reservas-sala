@@ -37,3 +37,37 @@ test('JSON inválido devolve 400', async () => {
   const resp = await fetch(`${base}/reservas`, { method: 'POST', body: '{isso não é json' });
   assert.equal(resp.status, 400);
 });
+
+test('CA-4: GET /reservas?sala=lab-2 devolve 200 com lista vazia quando sala não tem reservas', async () => {
+  const resp = await fetch(`${base}/reservas?sala=lab-2`);
+  assert.equal(resp.status, 200);
+  const lista = await resp.json();
+  assert.deepEqual(lista, []);
+});
+
+test('CA-4: GET /reservas?sala=lab-1 devolve só as reservas daquela sala', async () => {
+  const r1 = await fetch(`${base}/reservas`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ sala: 'lab-1', inicio: '2026-12-02T14:00:00-03:00', fim: '2026-12-02T16:00:00-03:00', responsavel: 'prof.ana' }),
+  });
+  assert.equal(r1.status, 201);
+  const r2 = await fetch(`${base}/reservas`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ sala: 'lab-2', inicio: '2026-12-02T14:00:00-03:00', fim: '2026-12-02T16:00:00-03:00', responsavel: 'prof.carla' }),
+  });
+  assert.equal(r2.status, 201);
+  const resp = await fetch(`${base}/reservas?sala=lab-1`);
+  assert.equal(resp.status, 200);
+  const lista = await resp.json();
+  assert.ok(lista.length >= 1);
+  assert.ok(lista.every((r) => r.sala === 'lab-1'));
+});
+
+test('CA-4: GET /reservas?sala=inexistente devolve 404', async () => {
+  const resp = await fetch(`${base}/reservas?sala=sala-que-nao-existe`);
+  assert.equal(resp.status, 404);
+  const corpo = await resp.json();
+  assert.match(corpo.erro, /sala-que-nao-existe/);
+});

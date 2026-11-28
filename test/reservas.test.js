@@ -1,7 +1,7 @@
 // Testes das regras de reserva. Cada teste cita o critério de aceite (CA) da SPEC que ele prova.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { criarReserva } from '../src/reservas.js';
+import { criarReserva, listarReservas } from '../src/reservas.js';
 
 const AGORA = new Date('2026-12-01T08:00:00-03:00');
 const pedido = (extra = {}) => ({
@@ -49,6 +49,127 @@ test('CA-3: reserva que começa exatamente agora é aceita', () => {
   const r = criarReserva(
     [],
     pedido({ inicio: '2026-12-01T08:00:00-03:00', fim: '2026-12-01T10:00:00-03:00' }),
+    AGORA,
+  );
+  assert.equal(r.status, 201);
+});
+
+test('CA-3: mensagem de erro no passado informa a hora atual e o que fazer', () => {
+  const r = criarReserva(
+    [],
+    pedido({ inicio: '2026-12-01T07:00:00-03:00', fim: '2026-12-01T09:00:00-03:00' }),
+    AGORA,
+  );
+  assert.equal(r.status, 400);
+  assert.ok(
+    r.erro.includes(AGORA.toISOString()),
+    `Esperava a hora atual (${AGORA.toISOString()}) em: ${r.erro}`,
+  );
+  assert.match(r.erro, /escolha|informe/i);
+  assert.match(r.erro, /igual ou posterior/i);
+});
+
+test('CA-4: filtrar por sala devolve apenas as reservas daquela sala', () => {
+  const reservas = [
+    { id: 1, sala: 'lab-1', inicio: '2026-12-01T14:00:00.000Z', fim: '2026-12-01T16:00:00.000Z', responsavel: 'prof.ana' },
+    { id: 2, sala: 'auditorio', inicio: '2026-12-01T14:00:00.000Z', fim: '2026-12-01T16:00:00.000Z', responsavel: 'prof.bruno' },
+  ];
+  const r = listarReservas(reservas, { sala: 'lab-1' });
+  assert.equal(r.status, 200);
+  assert.equal(r.reservas.length, 1);
+  assert.equal(r.reservas[0].sala, 'lab-1');
+});
+
+test('CA-4: sem filtro de sala devolve todas as reservas', () => {
+  const reservas = [
+    { id: 1, sala: 'lab-1', inicio: '2026-12-01T14:00:00.000Z', fim: '2026-12-01T16:00:00.000Z', responsavel: 'prof.ana' },
+    { id: 2, sala: 'auditorio', inicio: '2026-12-01T14:00:00.000Z', fim: '2026-12-01T16:00:00.000Z', responsavel: 'prof.bruno' },
+  ];
+  const r = listarReservas(reservas);
+  assert.equal(r.status, 200);
+  assert.equal(r.reservas.length, 2);
+});
+
+test('CA-4: sala existente sem reservas devolve lista vazia', () => {
+  const r = listarReservas([], { sala: 'lab-2' });
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.reservas, []);
+});
+
+test('CA-4: filtrar por sala inexistente devolve 404', () => {
+  const r = listarReservas([], { sala: 'sala-que-nao-existe' });
+  assert.equal(r.status, 404);
+  assert.match(r.erro, /sala-que-nao-existe/);
+});
+
+test('CA-5: reserva com mais de 4 horas devolve 400 informando o limite máximo', () => {
+  const r = criarReserva(
+    [],
+    pedido({ inicio: '2026-12-01T14:00:00-03:00', fim: '2026-12-01T18:00:01-03:00' }),
+    AGORA,
+  );
+  assert.equal(r.status, 400);
+  assert.match(r.erro, /limite máximo/i);
+  assert.match(r.erro, /4 horas/i);
+});
+
+test('CA-5: reserva de exatamente 4 horas é aceita', () => {
+  const r = criarReserva(
+    [],
+    pedido({ inicio: '2026-12-01T14:00:00-03:00', fim: '2026-12-01T18:00:00-03:00' }),
+    AGORA,
+  );
+  assert.equal(r.status, 201);
+});
+
+test('CA-5: auditório pode ser reservado por mais de 4 horas', () => {
+  const r = criarReserva(
+    [],
+    pedido({ sala: 'auditorio', inicio: '2026-12-01T13:00:00-03:00', fim: '2026-12-01T19:00:00-03:00' }),
+    AGORA,
+  );
+  assert.equal(r.status, 201);
+});
+
+test('CA-5: reserva no passado com mais de 4 horas devolve erro do CA-3 primeiro', () => {
+  const r = criarReserva(
+    [],
+    pedido({ inicio: '2026-12-01T07:00:00-03:00', fim: '2026-12-01T13:00:00-03:00' }),
+    AGORA,
+  );
+  assert.equal(r.status, 400);
+  assert.match(r.erro, /passado/i);
+});
+
+test('CA-5: reserva atravessando a meia-noite respeita exatamente 4 horas', () => {
+  const ok = criarReserva(
+    [],
+    pedido({ inicio: '2026-12-01T22:00:00-03:00', fim: '2026-12-02T02:00:00-03:00' }),
+    AGORA,
+  );
+  assert.equal(ok.status, 201);
+
+  const excede = criarReserva(
+    [],
+    pedido({ inicio: '2026-12-01T22:00:00-03:00', fim: '2026-12-02T02:01:00-03:00' }),
+    AGORA,
+  );
+  assert.equal(excede.status, 400);
+});
+
+test('CA-5: reservas encostadas de até 4 horas são avaliadas de forma independente', () => {
+  const existentes = [
+    {
+      id: 1,
+      sala: 'lab-1',
+      inicio: '2026-12-01T13:00:00.000Z',
+      fim: '2026-12-01T17:00:00.000Z',
+      responsavel: 'prof.ana',
+    },
+  ];
+  const r = criarReserva(
+    existentes,
+    pedido({ inicio: '2026-12-01T14:00:00-03:00', fim: '2026-12-01T18:00:00-03:00' }),
     AGORA,
   );
   assert.equal(r.status, 201);

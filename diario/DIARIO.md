@@ -28,9 +28,81 @@ Evidencia: O token '&&' não é um separador de instruções válido nesta vers�
     + FullyQualifiedErrorId : InvalidEndOfLine
 
 **O que nós decidimos (e o agente não podia decidir):**
-- O plano de testes;
+- Se o plano de testes é executado ou não;
 
 **Custo e tempo:** 21 minutos
 
 **O que faríamos diferente:**
 - Poderiamos ja pensar no CA 2;
+
+---
+
+## Entrada 2 · Desafio Aula 1 (Mensagem que ajuda) · 28/11/2026
+
+**O que pedimos ao agente:**
+1. `Melhore a mensagem do CA-3: diga a hora atual. Teste antes.`
+2. `pode, mas tenha isso em mente: Regra dos desafios: SPEC ou critério primeiro, teste vermelho antes do código, entrada no diário.`
+
+**3 acertos do agente:**
+- Consultou `docs/desafios.md` e identificou que a mensagem também devia orientar o que fazer (não só informar a hora atual);
+- Seguiu a ordem SPEC primeiro → teste vermelho → implementação mínima sem alterar nem afrouxar testes existentes;
+- Usou `agora.toISOString()` para manter a mensagem e o teste determinísticos em qualquer fuso/locale.
+
+**Erros do agente (pelo menos 1, com evidência):**
+- Na primeira proposta de plano do desafio, o agente esqueceu de incluir a atualização do critério na `SPEC-001` e a entrada no diário de bordo; só ajustou após o lembrete da regra dos desafios.
+
+**O que nós decidimos (e o agente não podia decidir):**
+- Exigir o fluxo completo dos desafios (SPEC → teste vermelho → código → diário) e aprovar o uso de ISO 8601 (`agora.toISOString()`) na mensagem.
+
+**Custo e tempo:** ~2 minutos
+
+**O que faríamos diferente:**
+- Checar `docs/desafios.md` já no primeiro pedido para incluir todos os requisitos do desafio no plano inicial.
+
+---
+
+## Entrada 3 · Desafio Aula 1 (Filtrar por sala) · 28/11/2026
+
+**O que pedimos ao agente:**
+1. `Proponha o critério e o teste para filtrar por sala.`
+2. `execute os dois`
+
+**3 acertos do agente:**
+- Levantou as ambiguidades antes de codar (status `404` vs `200 []` para sala inexistente e local do critério na SPEC);
+- Manteve a regra de filtragem em função pura (`listarReservas` em `src/reservas.js`), deixando `src/app.js` apenas repassando `url.searchParams.get('sala')`;
+- Seguiu a regra dos desafios na ordem correta: `CA-4` na `SPEC-001` → testes unitários e HTTP vermelhos → implementação mínima → `npm test` verde.
+
+**Erros do agente (pelo menos 1, com evidência):**
+- Ao importar `listarReservas` no `test/reservas.test.js` antes de criá-la, a falha inicial desse arquivo foi erro de módulo (`SyntaxError: The requested module '../src/reservas.js' does not provide an export named 'listarReservas'`), impedindo que os demais testes unitários do arquivo rodassem na fase vermelha (embora os 2 testes HTTP de `test/app.test.js` tenham falhado nas asserções reais).
+
+**O que nós decidimos (e o agente não podia decidir):**
+- Retornar `404` ao filtrar por uma sala inexistente (mantendo consistência com `POST /reservas`) e registrar o critério como `CA-4` na `SPEC-001`.
+
+**Custo e tempo:** ~4 minutos
+
+**O que faríamos diferente:**
+- Criar um stub mínimo da função (`export function listarReservas() {}`) ou separar o teste para ver todos os testes antigos continuarem verdes enquanto só os novos falham na asserção.
+
+---
+
+## Entrada 4 · Desafio Aula 1 (Duração máxima — CA-5) · 28/11/2026
+
+**O que pedimos ao agente:**
+1. `Critique este CA antes de implementar: **CA-5** · Não se pode reservas uma sala por mais de 4 horas`
+2. Definimos todas as decisões de negócio (exatamente 4h aceito, 400 com mensagem do limite máximo, exceção para `auditorio`, horários encostados independentes e CA-3 com prioridade sobre CA-5).
+
+**3 acertos do agente:**
+- Criticou o critério antes de codar no formato de revisão de SPEC, apontando falta de status HTTP, borda de 4h exatas, exceção de auditório, virada de meia-noite e ordem de prioridade com o CA-3;
+- Traduziu todas as 5 decisões em critérios testáveis na `SPEC-001` e em 5 testes unitários (provando a falha vermelha sem quebrar os testes existentes antes de implementar);
+- Manteve a implementação mínima e pura em `src/reservas.js` comparando milissegundos (`fim - inicio > DURACAO_MAXIMA_MS`) logo após o CA-3.
+
+**Erros do agente (pelo menos 1, com evidência):**
+- Ao propor a seção "Fora de escopo" na crítica, o agente sugeriu deixar "exceção por sala (auditório)" fora de escopo sem saber a nossa necessidade real — nós corrigimos a decisão e incluímos a exceção explícita do `auditorio` no `CA-5`. (Além disso, a exceção ficou acoplada ao ID `'auditorio'` em `src/reservas.js:34` em vez de um atributo de configuração em `src/salas.js`.)
+
+**O que nós decidimos (e o agente não podia decidir):**
+- Exatamente 4 horas é aceito; acima disso devolve `400` informando o limite máximo; o `auditorio` fica fora do limite; horários encostados são independentes; e o CA-3 tem prioridade sobre o CA-5.
+
+**Custo e tempo:** ~2 minutos
+
+**O que faríamos diferente:**
+- Se surgirem outras salas sem limite (ou com limites diferentes), mover `duracaoMaximaHoras` para o cadastro das salas em `src/salas.js` em vez de checar o ID `'auditorio'` diretamente na regra.
