@@ -34,7 +34,15 @@ export function criarReserva(reservas, pedido, agora = new Date()) {
   if (pedido.sala !== 'auditorio' && fim - inicio > DURACAO_MAXIMA_MS) {
     return { status: 400, erro: 'A reserva excede o limite máximo de 4 horas para esta sala' };
   }
-  // TODO CA-2 (SPEC-001): conflito de horário na mesma sala é recusado com 409. (Lab 3, teste antes!)
+  const conflito = reservas.some(
+    (r) => r.sala === pedido.sala && inicio < new Date(r.fim) && fim > new Date(r.inicio),
+  );
+  if (conflito) {
+    return {
+      status: 409,
+      erro: `Conflito de horário na sala ${pedido.sala}. Escolha outro horário ou outra sala.`,
+    };
+  }
 
   const reserva = {
     id: reservas.length + 1,

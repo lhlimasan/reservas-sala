@@ -132,3 +132,29 @@ Evidencia: O token '&&' não é um separador de instruções válido nesta vers�
 
 **O que faríamos diferente:**
 - Deixar o "Fora de escopo" ainda mais claro logo no primeiro rascunho da SPEC.
+
+
+---
+
+## Entrada 3 · Aula 3 · 18/12/2026
+
+**O que pedimos ao agente (os 3 prompts mais importantes, copiados):**
+1. "Siga a skill escrever-teste. Escreva os testes do CA-2: sobreposição, por dentro de outra, horário encostado (NÃO é conflito) e outra sala. Mostre falhando. Não implemente."
+2. "Agora implemente o mínimo em `src/reservas.js` para todos passarem. Rode `npm test` inteiro."
+3. "Verifique se os hooks de bloqueio de segredo e pre-commit estão protegendo o repositório."
+
+**3 acertos do agente:**
+- Escreveu os 4 cenários do CA-2 (sobreposição, interna, encostado e outra sala) antes da implementação.
+- Usou comparação estrita (`inicio < r.fim && fim > r.inicio`), garantindo que horário encostado não dê conflito.
+- Seguiu a skill `mensagem-de-erro` no retorno 409, informando o conflito e orientando o usuário.
+
+**Erros do agente (pelo menos 1, com evidência):**
+- Sem o teste de borda ("horário encostado"), uma troca simples de `<` por `<=` passaria despercebida e quebraria reservas sequenciais.
+
+**O que nós decidimos (e o agente não podia decidir):**
+- Confirmamos que horários encostados (14h–16h e 16h–18h) são válidos e não configuram conflito.
+
+**Custo e tempo:** sessão local · ~11 min
+
+**O que faríamos diferente:**
+- Garantir que o teste de borda sempre acompanhe qualquer regra de intervalo de datas.
