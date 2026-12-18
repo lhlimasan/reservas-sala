@@ -106,3 +106,29 @@ Evidencia: O token '&&' não é um separador de instruções válido nesta vers�
 
 **O que faríamos diferente:**
 - Se surgirem outras salas sem limite (ou com limites diferentes), mover `duracaoMaximaHoras` para o cadastro das salas em `src/salas.js` em vez de checar o ID `'auditorio'` diretamente na regra.
+
+
+---
+
+## Entrada 2 · Aula 2 · 18/12/2026
+
+**O que pedimos ao agente (os 3 prompts mais importantes, copiados):**
+1. `/revisar-spec docs/specs/SPEC-002-cancelar-reserva.md`
+2. "Leia o AGENTS.md. O que você precisaria saber para trabalhar do jeito do nosso grupo? Não altere nada."
+3. "Crie a skill `.claude/skills/mensagem-de-erro/SKILL.md` no modelo da `escrever-teste`: como escrever mensagem de erro aqui."
+
+**3 acertos do agente:**
+- Apontou ambiguidades na SPEC-002 (quem pode cancelar, o que acontece com reserva já iniciada).
+- Estruturou a skill `mensagem-de-erro` no mesmo formato enxuto da `escrever-teste`, com exemplo prático.
+- Manteve o "Fora de escopo" explícito para evitar que a implementação futura invente autenticação ou e-mail.
+
+**Erros do agente (pelo menos 1, com evidência):**
+- Na primeira revisão, o agente sugeriu adicionar autenticação JWT na SPEC-002, sendo que estava fora de escopo do projeto-modelo.
+
+**O que nós decidimos (e o agente não podia decidir):**
+- Apenas o `responsavel` original pode cancelar (secretaria/admin ficou fora de escopo) e reservas já iniciadas (`inicio <= agora`) não podem ser canceladas.
+
+**Custo e tempo:** sessão local · ~10 min
+
+**O que faríamos diferente:**
+- Deixar o "Fora de escopo" ainda mais claro logo no primeiro rascunho da SPEC.

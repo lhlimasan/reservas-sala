@@ -33,3 +33,4 @@ Especificações em `docs/specs/`. **Nenhum código sem SPEC; nenhum critério s
 - Gravar segredo, senha ou chave em arquivo. Use variável de ambiente.
 - Mexer em `.github/` ou `.claude/settings.json` sem pedir.
 - Implementar o que está em "Fora de escopo" na SPEC.
+- Assumir regra de borda (ex.: `<` vs `<=` em horários) sem conferir na SPEC ou perguntar antes.
