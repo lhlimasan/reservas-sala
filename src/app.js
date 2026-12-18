@@ -1,7 +1,7 @@
 // Camada HTTP: só traduz requisição em chamada de função e resultado em resposta.
 // A regra de negócio mora em reservas.js.
 import { SALAS } from './salas.js';
-import { criarReserva, listarReservas } from './reservas.js';
+import { criarReserva, listarReservas, cancelarReserva } from './reservas.js';
 
 export function criarApp({ agora = () => new Date() } = {}) {
   const reservas = [];
@@ -19,6 +19,13 @@ export function criarApp({ agora = () => new Date() } = {}) {
         const resultado = criarReserva(reservas, pedido, agora());
         if (resultado.reserva) reservas.push(resultado.reserva);
         return responder(res, resultado.status, resultado.reserva ?? { erro: resultado.erro });
+      }
+      if (req.method === 'DELETE' && url.pathname.startsWith('/reservas/')) {
+        const id = url.pathname.slice('/reservas/'.length);
+        const corpo = await lerJson(req);
+        const responsavel = corpo.responsavel ?? url.searchParams.get('responsavel');
+        const resultado = cancelarReserva(reservas, id, responsavel, agora());
+        return responder(res, resultado.status, resultado.erro ? { erro: resultado.erro } : resultado);
       }
       return responder(res, 404, { erro: 'Rota não encontrada' });
     } catch (e) {

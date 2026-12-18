@@ -1,7 +1,7 @@
 // Testes das regras de reserva. Cada teste cita o critério de aceite (CA) da SPEC que ele prova.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { criarReserva, listarReservas } from '../src/reservas.js';
+import { criarReserva, listarReservas, cancelarReserva } from '../src/reservas.js';
 
 const AGORA = new Date('2026-12-01T08:00:00-03:00');
 const pedido = (extra = {}) => ({
@@ -222,4 +222,39 @@ test('CA-2: mesmo horário em outra sala NÃO é conflito', () => {
     AGORA,
   );
   assert.equal(r.status, 201);
+});
+
+
+// Lab 4: testes da SPEC-002 (cancelar reserva)
+test('SPEC-002 CA-1: responsável cancela reserva ativa e libera o horário', () => {
+  const lista = [
+    { id: 1, sala: 'lab-1', inicio: '2026-12-01T14:00:00-03:00', fim: '2026-12-01T16:00:00-03:00', responsavel: 'prof.ana' },
+  ];
+  const r = cancelarReserva(lista, 1, 'prof.ana', AGORA);
+  assert.equal(r.status, 200);
+  assert.equal(r.cancelada, true);
+  assert.equal(lista.length, 0);
+});
+
+test('SPEC-002 CA-2: cancelar id inexistente devolve 404', () => {
+  const r = cancelarReserva([], 999, 'prof.ana', AGORA);
+  assert.equal(r.status, 404);
+});
+
+test('SPEC-002 CA-3: outra pessoa tentando cancelar devolve 403', () => {
+  const lista = [
+    { id: 1, sala: 'lab-1', inicio: '2026-12-01T14:00:00-03:00', fim: '2026-12-01T16:00:00-03:00', responsavel: 'prof.ana' },
+  ];
+  const r = cancelarReserva(lista, 1, 'prof.bruno', AGORA);
+  assert.equal(r.status, 403);
+  assert.equal(lista.length, 1);
+});
+
+test('SPEC-002 CA-4: cancelar reserva já iniciada ou passada devolve 400', () => {
+  const lista = [
+    { id: 1, sala: 'lab-1', inicio: '2026-12-01T08:00:00-03:00', fim: '2026-12-01T10:00:00-03:00', responsavel: 'prof.ana' },
+  ];
+  const r = cancelarReserva(lista, 1, 'prof.ana', AGORA);
+  assert.equal(r.status, 400);
+  assert.equal(lista.length, 1);
 });

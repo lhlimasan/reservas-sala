@@ -64,3 +64,26 @@ export function listarReservas(reservas, { sala } = {}) {
   if (!salaExiste(sala)) return { status: 404, erro: `Sala não encontrada: ${sala}` };
   return { status: 200, reservas: reservas.filter((r) => r.sala === sala) };
 }
+
+/**
+ * Cancela uma reserva existente (SPEC-002).
+ * @param {Array} reservas     lista mutável de reservas ativas
+ * @param {number} id          id da reserva
+ * @param {string} responsavel quem está solicitando o cancelamento
+ * @param {Date} agora         momento atual
+ */
+export function cancelarReserva(reservas, id, responsavel, agora = new Date()) {
+  const indice = reservas.findIndex((r) => r.id === Number(id));
+  if (indice === -1) {
+    return { status: 404, erro: `Reserva ${id} não encontrada. Verifique o id em GET /reservas.` };
+  }
+  const reserva = reservas[indice];
+  if (reserva.responsavel !== responsavel) {
+    return { status: 403, erro: 'Apenas o responsável original pode cancelar esta reserva.' };
+  }
+  if (new Date(reserva.inicio) <= agora) {
+    return { status: 400, erro: 'Não é possível cancelar uma reserva que já iniciou ou passou.' };
+  }
+  reservas.splice(indice, 1);
+  return { status: 200, cancelada: true, id: reserva.id };
+}

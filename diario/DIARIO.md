@@ -158,3 +158,29 @@ Evidencia: O token '&&' não é um separador de instruções válido nesta vers�
 
 **O que faríamos diferente:**
 - Garantir que o teste de borda sempre acompanhe qualquer regra de intervalo de datas.
+
+
+---
+
+## Entrada 4 · Aula 4 · 18/12/2026
+
+**O que pedimos ao agente (os 3 prompts mais importantes, copiados):**
+1. "Leia `docs/fluxo.yaml` e diga onde uma pessoa decide e o que cada etapa entrega."
+2. "Implemente a SPEC-002 (`cancelarReserva` + `DELETE /reservas/:id`) seguindo os critérios CA-1 a CA-4 com testes."
+3. "Leia `docs/licoes/L-01-*.md` e proponha a mudança no `fluxo.yaml` ou num subagente que evita isso."
+
+**3 acertos do agente:**
+- Mapeou claramente os portões humanos no `docs/fluxo.yaml`.
+- Implementou `cancelarReserva` como função pura em `src/reservas.js` e a rota `DELETE /reservas/:id` em `src/app.js`.
+- Registrou 3 lições concretas em `docs/licoes/` conectadas aos erros reais dos labs anteriores.
+
+**Erros do agente (pelo menos 1, com evidência):**
+- Sem o portão humano explícito no `fluxo.yaml`, o agente tende a avançar direto da SPEC para o código sem validar decisões de negócio.
+
+**O que nós decidimos (e o agente não podia decidir):**
+- Definimos os 3 portões humanos do fluxo: aprovação da intenção/SPEC, aprovação do plano e aprovação do PR.
+
+**Custo e tempo:** sessão local · ~8 min
+
+**O que faríamos diferente:**
+- Manter o hábito de registrar lições curtas logo após cada erro real.
