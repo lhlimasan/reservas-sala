@@ -78,8 +78,8 @@ export function cancelarReserva(reservas, id, responsavel, agora = new Date()) {
     return { status: 404, erro: `Reserva ${id} não encontrada. Verifique o id em GET /reservas.` };
   }
   const reserva = reservas[indice];
-  if (reserva.responsavel !== responsavel) {
-    return { status: 403, erro: 'Apenas o responsável original pode cancelar esta reserva.' };
+  if (reserva.responsavel !== responsavel && responsavel !== 'secretaria') {
+    return { status: 403, erro: 'Apenas o responsável original ou a secretaria podem cancelar esta reserva.' };
   }
   if (new Date(reserva.inicio) <= agora) {
     return { status: 400, erro: 'Não é possível cancelar uma reserva que já iniciou ou passou.' };

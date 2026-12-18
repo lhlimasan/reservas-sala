@@ -14,6 +14,7 @@ Professores (cerca de 40) e secretaria acadêmica, diariamente.
 - **CA-2** · Dado um `id` de reserva que não existe, quando alguém tenta cancelar, então recebe status `404` com mensagem clara dizendo que a reserva não foi encontrada.
 - **CA-3** · Dado uma reserva existente, quando outra pessoa (diferente do `responsavel` original) tenta cancelar, então recebe status `403` com mensagem clara dizendo que apenas o responsável pode cancelar.
 - **CA-4** · Dado uma reserva que já começou ou já terminou (`inicio <= agora`), quando tentam cancelar, então recebe status `400` informando que não é possível cancelar reserva que já iniciou ou passou.
+- **CA-5** · Dado uma reserva existente e ativa de qualquer professor, quando `responsavel === 'secretaria'` solicita o cancelamento, então a reserva é cancelada com status `200`.
 
 ## Fora de escopo
 - Cancelamento em lote ou de reservas recorrentes.

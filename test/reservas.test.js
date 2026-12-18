@@ -258,3 +258,14 @@ test('SPEC-002 CA-4: cancelar reserva já iniciada ou passada devolve 400', () =
   assert.equal(r.status, 400);
   assert.equal(lista.length, 1);
 });
+
+
+test('SPEC-002 CA-5: secretaria pode cancelar reserva de qualquer professor', () => {
+  const lista = [
+    { id: 1, sala: 'lab-1', inicio: '2026-12-01T14:00:00-03:00', fim: '2026-12-01T16:00:00-03:00', responsavel: 'prof.ana' },
+  ];
+  const r = cancelarReserva(lista, 1, 'secretaria', AGORA);
+  assert.equal(r.status, 200);
+  assert.equal(r.cancelada, true);
+  assert.equal(lista.length, 0);
+});
