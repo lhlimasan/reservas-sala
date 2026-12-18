@@ -71,3 +71,32 @@ test('CA-4: GET /reservas?sala=inexistente devolve 404', async () => {
   const corpo = await resp.json();
   assert.match(corpo.erro, /sala-que-nao-existe/);
 });
+
+
+test('CA-2: POST /reservas com conflito de horário devolve 409', async () => {
+  const primeira = await fetch(`${base}/reservas`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      sala: 'lab-1',
+      inicio: '2026-12-03T14:00:00-03:00',
+      fim: '2026-12-03T16:00:00-03:00',
+      responsavel: 'prof.ana',
+    }),
+  });
+  assert.equal(primeira.status, 201);
+
+  const conflito = await fetch(`${base}/reservas`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      sala: 'lab-1',
+      inicio: '2026-12-03T15:00:00-03:00',
+      fim: '2026-12-03T17:00:00-03:00',
+      responsavel: 'prof.bruno',
+    }),
+  });
+  assert.equal(conflito.status, 409);
+  const corpo = await conflito.json();
+  assert.match(corpo.erro, /conflito/i);
+});

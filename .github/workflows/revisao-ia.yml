@@ -45,7 +45,13 @@ jobs:
             echo "=== INSTRUÇÕES DO REVISOR ==="; cat .claude/agents/revisor.md
             echo "=== SPECS ==="; cat docs/specs/SPEC-*.md
             echo "=== DIFF DO PR ==="; cat diff.txt
-          } | claude -p "Você é o revisor descrito nas instruções acima. Revise o DIFF DO PR contra as SPECS. Você não pode rodar comandos: julgue pelo diff. Responda em português, em Markdown, no formato pedido." > revisao.md
+          } | claude -p --output-format json "Você é o revisor descrito nas instruções acima. Revise o DIFF DO PR contra as SPECS. Você não pode rodar comandos: julgue pelo diff. Responda em português, em Markdown, no formato pedido." > revisao.json
+          node -e '
+            const fs = require("fs");
+            const data = JSON.parse(fs.readFileSync("revisao.json", "utf8"));
+            const custo = typeof data.total_cost_usd === "number" ? `\n\n---\nCusto da revisão: US$ ${data.total_cost_usd.toFixed(4)}` : "";
+            fs.writeFileSync("revisao.md", (data.result || "") + custo);
+          '
 
       - name: Comenta no PR
         if: steps.chave.outputs.ok == 'true'
